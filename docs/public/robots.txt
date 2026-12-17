@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://juninmd.github.io/o-canto-de-silicio/sitemap.xml

@@ -1,6 +1,16 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig } from 'vitepress'
-import { lerCapitulos, ARCOS, arcoDe } from './lib/conteudo.mjs'
+import { lerCapitulos, lerFrontmatter, DOCS, ARCOS, arcoDe } from './lib/conteudo.mjs'
 import { ROMANOS } from './lib/arcos.mjs'
+
+// URL pública de produção (project Pages). Canonical, og:url e sitemap usam
+// sempre esta base + a forma ".html" das páginas, que é a dos arquivos
+// gerados e dos links do tema.
+const SITE = 'https://juninmd.github.io/o-canto-de-silicio/'
+const OG_IMAGE = `${SITE}midia/nova_aether.jpg`
+const DESCRICAO_SITE =
+  'Um thriller sci-fi/fantasia pós-apocalíptico onde Elara busca reacender o mundo à sombra de deuses-máquina.'
 
 // Sidebar, navegação e prev/next são gerados a partir do frontmatter dos
 // capítulos: publicar o capítulo N+1 não exige mais editar este arquivo.
@@ -13,6 +23,38 @@ capitulos.forEach((c) => {
 })
 const comReflexao = capitulos.filter((c) => c.reflexao)
 
+// Páginas fora do índice: o relatório interno de revisão e reflexões órfãs
+// (arquivos em docs/reflexoes/ que nenhum capítulo referencia, ex. as
+// variantes duplicadas dos capítulos 48 e 49). Continuam acessíveis por URL
+// direta, mas com noindex e fora do sitemap.
+const semIndice = new Set(['REVISÃO.md'])
+for (const f of fs.readdirSync(path.join(DOCS, 'reflexoes'))) {
+  if (f.endsWith('.md') && !porLink.has(`reflexoes/${f}`)) semIndice.add(`reflexoes/${f}`)
+}
+
+const cortar = (texto, limite = 170) => {
+  const t = texto.replace(/\s+/g, ' ').trim()
+  return t.length > limite ? `${t.slice(0, t.lastIndexOf(' ', limite))}…` : t
+}
+
+// Primeira prosa útil do arquivo, para gerar description única no build sem
+// editar centenas de arquivos de conteúdo.
+function prosaDoArquivo(relativePath) {
+  try {
+    const { corpo } = lerFrontmatter(fs.readFileSync(path.join(DOCS, relativePath), 'utf8'))
+    const linhas = corpo
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*(?:[-*]\s+)?/, '').replace(/\*\*/g, '').trim())
+      .filter((l) => l && !l.startsWith('#') && !l.startsWith('![') && !l.startsWith('<'))
+    return cortar(linhas.join(' '), 240)
+  } catch {
+    return ''
+  }
+}
+
+const urlCanonica = (relativePath) =>
+  SITE + encodeURI(relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html'))
+
 const nomeArco = (a) => `Arco ${ROMANOS[a.id] || a.id} · ${a.nome}`
 const arcosUsados = ARCOS.filter((a) => capitulos.some((c) => c.arco === a.id))
 
@@ -21,6 +63,7 @@ const sidebar = [
     text: 'Leitura',
     items: [
       { text: 'Início', link: '/' },
+      { text: 'Índice de Capítulos', link: '/capitulos' },
       { text: 'Mapa da Descida', link: '/#mapa' },
       { text: `Último lançado · Cap. ${ultimo.n}`, link: ultimo.link }
     ]
@@ -58,9 +101,36 @@ export default defineConfig({
   base: '/o-canto-de-silicio/',
   lang: 'pt-BR',
   title: 'O Canto de Silício',
-  description: 'Um thriller sci-fi/fantasia pós-apocalíptico onde Elara busca reacender o mundo à sombra de deuses-máquina.',
-  publicDir: 'static',
+  description: DESCRICAO_SITE,
+  // Sem publicDir customizado: o VitePress copia docs/public/ para a raiz do
+  // dist (midia/ usada pelo tema e robots.txt). docs/static/ só entra via
+  // import relativo nos .md. As cópias cruas dos capítulos que essa cópia
+  // gera em dist/capitulos/*.md são removidas no buildEnd abaixo.
   appearance: 'dark',
+
+  sitemap: {
+    hostname: SITE,
+    transformItems(items) {
+      const excluidas = new Set(
+        [...semIndice].map((p) => p.replace(/\.md$/, '.html'))
+      )
+      return items
+        .filter((item) => !excluidas.has(decodeURI(item.url)))
+        .map((item) => ({
+          ...item,
+          priority:
+            item.url === ''
+              ? 1.0
+              : item.url === 'capitulos.html'
+                ? 0.9
+                : item.url.startsWith('public/capitulos/')
+                  ? 0.8
+                  : item.url.startsWith('reflexoes/')
+                    ? 0.5
+                    : 0.7
+        }))
+    }
+  },
   head: [
     ['meta', { name: 'theme-color', content: '#0c0b10' }],
     ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
@@ -71,9 +141,31 @@ export default defineConfig({
     }]
   ],
 
+  // Description única por página, gerada do conteúdo quando o frontmatter
+  // não traz uma (capítulos e reflexões não trazem), para não editar
+  // centenas de arquivos nem repetir a description do site em tudo.
   // prev/next explícitos: capítulo ↔ capítulo e reflexão ↔ reflexão.
   transformPageData(pageData) {
     const alvo = porLink.get(pageData.relativePath)
+    if (!pageData.frontmatter.description) {
+      if (alvo?.tipo === 'cap') {
+        pageData.description = cortar(
+          `Capítulo ${alvo.c.n}: ${alvo.c.titulo} — ${alvo.c.trecho}`
+        )
+      } else if (alvo?.tipo === 'ref') {
+        pageData.description = cortar(
+          `Reflexão do Capítulo ${alvo.c.n}: ${alvo.c.titulo} — ${prosaDoArquivo(pageData.relativePath)}`
+        )
+      } else if (pageData.relativePath === 'personagens.md') {
+        pageData.description =
+          'Dossiês dos personagens de O Canto de Silício: Elara, Jaxon, Dr. Vex, Malakar e as demais fichas de campo de Nova Aether.'
+      } else if (pageData.relativePath === 'sobre.md') {
+        pageData.description =
+          'Atlas de Nova Aether, o universo de O Canto de Silício: a Estação Orbital Éden, a IA Mãe, os implantes NeuroLink e os Fantasmas.'
+      } else if (pageData.relativePath !== 'index.md') {
+        pageData.description = prosaDoArquivo(pageData.relativePath) || DESCRICAO_SITE
+      }
+    }
     if (!alvo) return
     const { tipo, c } = alvo
     if (tipo === 'cap') {
@@ -88,12 +180,97 @@ export default defineConfig({
     }
   },
 
+  // Canonical + Open Graph/Twitter + structured data por página, sempre na
+  // mesma forma de URL do sitemap.
+  transformHead({ pageData }) {
+    const canonical = urlCanonica(pageData.relativePath)
+    const alvo = porLink.get(pageData.relativePath)
+    const descricao = pageData.description || DESCRICAO_SITE
+    const titulo =
+      alvo?.tipo === 'cap'
+        ? `Capítulo ${alvo.c.n}: ${alvo.c.titulo} | O Canto de Silício`
+        : alvo?.tipo === 'ref'
+          ? `Reflexão do Capítulo ${alvo.c.n}: ${alvo.c.titulo} | O Canto de Silício`
+          : pageData.relativePath === 'index.md'
+            ? 'O Canto de Silício'
+            : `${pageData.title} | O Canto de Silício`
+    const head = [
+      ['link', { rel: 'canonical', href: canonical }],
+      ['meta', { property: 'og:site_name', content: 'O Canto de Silício' }],
+      ['meta', { property: 'og:locale', content: 'pt_BR' }],
+      [
+        'meta',
+        {
+          property: 'og:type',
+          content:
+            pageData.relativePath === 'index.md' ? 'book' : alvo ? 'article' : 'website'
+        }
+      ],
+      ['meta', { property: 'og:title', content: titulo }],
+      ['meta', { property: 'og:description', content: descricao }],
+      ['meta', { property: 'og:url', content: canonical }],
+      ['meta', { property: 'og:image', content: OG_IMAGE }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: titulo }],
+      ['meta', { name: 'twitter:description', content: descricao }],
+      ['meta', { name: 'twitter:image', content: OG_IMAGE }]
+    ]
+    if (semIndice.has(pageData.relativePath)) {
+      head.push(['meta', { name: 'robots', content: 'noindex, follow' }])
+    }
+    if (pageData.relativePath === 'index.md') {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Book',
+          name: 'O Canto de Silício',
+          url: SITE,
+          image: OG_IMAGE,
+          inLanguage: 'pt-BR',
+          genre: ['Ficção científica', 'Fantasia pós-apocalíptica'],
+          description: DESCRICAO_SITE
+        })
+      ])
+    } else if (alvo?.tipo === 'cap') {
+      head.push([
+        'script',
+        { type: 'application/ld+json' },
+        JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'Chapter',
+          name: `Capítulo ${alvo.c.n}: ${alvo.c.titulo}`,
+          position: alvo.c.n,
+          url: canonical,
+          inLanguage: 'pt-BR',
+          description: descricao,
+          isPartOf: { '@type': 'Book', name: 'O Canto de Silício', url: SITE }
+        })
+      ])
+    }
+    return head
+  },
+
+  // Os capítulos vivem em docs/public/capitulos/ (páginas do VitePress), mas
+  // docs/public/ também é copiado cru para o dist, o que publicava os .md em
+  // /capitulos/capitulo-N.md ao lado do HTML. Nenhum consumidor em runtime
+  // lê essas cópias (tema, busca e testes usam as páginas .html), então elas
+  // saem do artefato; midia/ e robots.txt da mesma cópia ficam.
+  buildEnd(siteConfig) {
+    fs.rmSync(path.join(siteConfig.outDir, 'capitulos'), {
+      recursive: true,
+      force: true
+    })
+  },
+
   themeConfig: {
     nav: [
       { text: 'Início', link: '/' },
       {
         text: 'Capítulos',
         items: [
+          { text: 'Índice de Capítulos', link: '/capitulos' },
           { text: 'Mapa da Descida', link: '/#mapa' },
           { text: 'Capítulo 1 (O Início)', link: '/public/capitulos/capitulo-1' },
           { text: `Capítulo ${ultimo.n} (Último Lançado)`, link: ultimo.link }
