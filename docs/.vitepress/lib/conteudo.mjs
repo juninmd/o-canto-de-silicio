@@ -52,9 +52,12 @@ const contarPalavras = (corpo) =>
 export function reflexoesPorCapitulo() {
   const mapa = new Map()
   if (!fs.existsSync(DIR_REF)) return mapa
-  for (const f of fs.readdirSync(DIR_REF)) {
+  for (const f of fs.readdirSync(DIR_REF).sort()) {
     const m = f.match(/^reflexao-(?:capitulo-)?(\d+)\.md$/)
-    if (m) mapa.set(Number(m[1]), path.join(DIR_REF, f))
+    if (!m) continue
+    const n = Number(m[1])
+    // Variante canônica vence quando há duplicatas (capítulos 48 e 49).
+    if (!mapa.has(n) || f.startsWith('reflexao-capitulo-')) mapa.set(n, path.join(DIR_REF, f))
   }
   return mapa
 }
