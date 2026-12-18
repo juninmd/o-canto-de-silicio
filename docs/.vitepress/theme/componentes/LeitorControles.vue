@@ -148,6 +148,7 @@ async function carregarReflexao() {
   reflexaoCarregando.value = true
   try {
     const r = await fetch(withBase(c.reflexao + '.html'))
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
     const doc = new DOMParser().parseFromString(await r.text(), 'text/html')
     const corpo = doc.querySelector('.vp-doc > div')
     if (corpo) {
@@ -177,6 +178,13 @@ function teclas(e) {
   e.preventDefault()
 }
 
+function aoAcao(e) {
+  const a = e.detail
+  if (a === 'foco') alternarFoco()
+  else if (a === 'reflexao') alternarGaveta(true)
+  else if (a === 'som') alternarSom()
+}
+
 watch(() => page.value.relativePath, entrarNoCapitulo)
 watch(() => [leitura.tamanho, leitura.ambiente], aplicarHtml)
 
@@ -186,17 +194,13 @@ onMounted(() => {
   addEventListener('scroll', aoRolar, { passive: true })
   addEventListener('resize', aoRolar, { passive: true })
   addEventListener('keydown', teclas)
-  addEventListener('cds:acao', (e) => {
-    const a = e.detail
-    if (a === 'foco') alternarFoco()
-    else if (a === 'reflexao') alternarGaveta(true)
-    else if (a === 'som') alternarSom()
-  })
+  addEventListener('cds:acao', aoAcao)
 })
 onBeforeUnmount(() => {
   removeEventListener('scroll', aoRolar)
   removeEventListener('resize', aoRolar)
   removeEventListener('keydown', teclas)
+  removeEventListener('cds:acao', aoAcao)
 })
 </script>
 
