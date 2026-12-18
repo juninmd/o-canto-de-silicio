@@ -80,8 +80,8 @@ Uma odisseia de alta tensão, ferrugem, chuva ácida e sacrifício, onde a últi
 ## 📖 Leitura Rápida
 
 - 🚀 [Capítulo 1: O Canto](docs/public/capitulos/capitulo-1.md)
-- ⚙️ [Capítulo 41: O Silenciamento do Deus-Máquina](docs/public/capitulos/capitulo-41.md)
-- ❄️ [Capítulo 80: Frio e Ferrugem](docs/public/capitulos/capitulo-80.md)
+- ⚙️ [Capítulo 41: A Centelha Final](docs/public/capitulos/capitulo-41.md)
+- ❄️ [Capítulo 80: O Peso do Chumbo](docs/public/capitulos/capitulo-80.md)
 - 🔥 [Capítulo 104: Forjas do Abismo](docs/public/capitulos/capitulo-104.md)
 - 👥 [Dossiê Completo de Personagens](docs/personagens.md)
 - 🪐 [Guia do Universo e Facções](docs/sobre.md)
@@ -105,6 +105,7 @@ flowchart LR
 - O `base` do VitePress é `/o-canto-de-silicio/`, por isso o site fica sob esse caminho.
 - O `build.yml` roda `npm run docs:build` em todo PR, para barrar erro de build antes do merge.
 - O `deploy.yml` constrói a imagem Docker e publica no GHCR a cada push em `master` ou `main`.
+- O `npm test` executa os testes unitários de `tests/` com o test runner do Node (`node --test`).
 
 ---
 
@@ -120,14 +121,18 @@ git clone git@github.com:juninmd/o-canto-de-silicio.git
 # Acesse o diretório
 cd o-canto-de-silicio
 
-# Instale as dependências
-npm install
+# Instale as dependências travadas pelo package-lock.json
+npm ci
 
 # Inicie o leitor interativo
 npm run docs:dev
 
-# Para compilar versão estática de produção
+# Rode os testes unitários
+npm test
+
+# Compile a versão estática de produção e sirva localmente
 npm run docs:build
+npm run docs:preview
 ```
 
 ---
@@ -136,14 +141,18 @@ npm run docs:build
 
 ```text
 o-canto-de-silicio/
+├── .github/workflows/  # CI: build, validação, Pages, deploy GHCR e segurança
 ├── assets/             # Imagens e materiais visuais oficiais
 ├── docs/               # Conteúdo do livro e interface VitePress
-│   ├── .vitepress/     # Configuração de rotas, navegação e tema
-│   ├── public/         # Capítulos em Markdown (capitulos/, 1 a 122) e mídia (midia/)
+│   ├── .vitepress/     # Configuração de rotas, navegação, tema e componentes Vue
+│   ├── public/         # Capítulos em Markdown (capitulos/, 1 a 122), mídia (midia/) e robots.txt
+│   ├── static/midia/   # Cópia da mídia referenciada pelos arquivos Markdown
 │   ├── reflexoes/      # Análises críticas e reflexões de cada capítulo
 │   ├── personagens.md  # Fichas técnicas dos personagens
 │   └── sobre.md        # Lore e geografia do universo
-└── scripts/            # Utilitários de automação e validação
+├── scripts/            # Utilitários de automação e validação
+├── tests/              # Testes unitários (node --test)
+└── Dockerfile          # Imagem nginx-unprivileged publicada no GHCR
 ```
 
 ---

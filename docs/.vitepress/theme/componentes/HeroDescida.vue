@@ -12,9 +12,16 @@ const fmt = (n) => n.toLocaleString('pt-BR')
 
 const profundidade = ref(ultimo.n)
 const descendo = ref(false)
+const hero = ref(null)
 const canvas = ref(null)
 let rodando = true
+let visivel = true
+let agendado = false
 let raf = 0
+let rafPasso = 0
+let controleNeve = null
+let limparNeve = null
+let observador = null
 
 const retomar = computed(() => {
   const n = leitura.progresso?.n
@@ -49,9 +56,10 @@ function neve() {
     cv.width = W * dpr; cv.height = H * dpr
     cx.setTransform(dpr, 0, 0, dpr, 0, 0)
     P = Array.from({ length: Math.round((W * H) / 5200) }, () => nova(true))
+    pintar()
   }
   const claro = () => !document.documentElement.classList.contains('dark')
-  const quadro = () => {
+  const pintar = () => {
     cx.clearRect(0, 0, W, H)
     const base = claro() ? '60,52,70' : '225,222,205'
     for (const p of P) {
@@ -63,14 +71,33 @@ function neve() {
       } else {
         cx.fillStyle = `rgba(${base},${p.a})`; cx.shadowBlur = 0
       }
-      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill()
+      cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI * 2); cx.fill()
     }
-    if (rodando && !reduzMovimento()) raf = requestAnimationFrame(quadro)
   }
+  const animar = () => {
+    if (!rodando || !visivel || document.hidden || agendado || reduzMovimento()) return
+    agendado = true
+    raf = requestAnimationFrame(() => {
+      agendado = false
+      pintar()
+      animar()
+    })
+  }
+  const pausar = () => {
+    if (!agendado) return
+    cancelAnimationFrame(raf)
+    agendado = false
+  }
+  controleNeve = { animar, pausar }
+  limparNeve = () => removeEventListener('resize', medir)
   medir()
   addEventListener('resize', medir)
-  quadro()
-  onBeforeUnmount(() => removeEventListener('resize', medir))
+  animar()
+}
+
+function aoMudarVisibilidade() {
+  if (document.hidden) controleNeve?.pausar()
+  else controleNeve?.animar()
 }
 
 onMounted(() => {
@@ -81,19 +108,39 @@ onMounted(() => {
     const passo = (t) => {
       const v = Math.min(1, (t - t0) / 1600)
       profundidade.value = Math.round(ultimo.n * (1 - Math.pow(1 - v, 3)))
-      if (v < 1) requestAnimationFrame(passo)
+      if (v < 1) rafPasso = requestAnimationFrame(passo)
     }
-    requestAnimationFrame(passo)
+    rafPasso = requestAnimationFrame(passo)
   }
   neve()
+  addEventListener('visibilitychange', aoMudarVisibilidade)
+  if (typeof IntersectionObserver !== 'undefined' && hero.value) {
+    observador = new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting
+      if (visivel) controleNeve?.animar()
+      else controleNeve?.pausar()
+    })
+    observador.observe(hero.value)
+  }
 })
-onBeforeUnmount(() => { rodando = false; cancelAnimationFrame(raf) })
+onBeforeUnmount(() => {
+  rodando = false
+  cancelAnimationFrame(raf)
+  cancelAnimationFrame(rafPasso)
+  controleNeve?.pausar()
+  controleNeve = null
+  limparNeve?.()
+  limparNeve = null
+  observador?.disconnect()
+  observador = null
+  removeEventListener('visibilitychange', aoMudarVisibilidade)
+})
 
 const letras = (t) => [...t].map((ch) => (ch === ' ' ? ' ' : ch))
 </script>
 
 <template>
-  <section class="hero vp-raw" aria-labelledby="hero-titulo">
+  <section ref="hero" class="hero vp-raw" aria-labelledby="hero-titulo">
     <canvas ref="canvas" class="neve" aria-hidden="true" />
     <div class="grade">
       <div class="regua" aria-hidden="true">
