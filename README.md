@@ -109,6 +109,28 @@ flowchart LR
 
 ---
 
+## 🛡️ Guardrails de CI (base-actions)
+
+Os gates de qualidade e segurança chamam os reusable workflows de `juninmd/base-actions@main`, sempre referenciados pelo branch `main` (nunca por SHA):
+
+| Workflow local | Reusable workflow (`juninmd/base-actions`) | Disparo |
+| :--- | :--- | :--- |
+| `validate.yml` | `reusable-validate.yml@main` | `pull_request` e push em `main`/`master` |
+| `security.yml` | `reusable-security-scan.yml@main` | `workflow_dispatch` e push em `main`/`master` |
+| `sast.yml` | `reusable-sast.yml@main` | `workflow_dispatch` e push em `main`/`master` |
+| `comments-scan.yml` | `reusable-comments-scan.yml@main` | `issue_comment`, `issues`, `pull_request_review`, `pull_request_review_comment` e `workflow_dispatch` |
+
+- O `comments-scan.yml` varre segredos em comentários de issues/PRs, reviews e no corpo de issues/PRs, com permissões mínimas (`contents: read`, `issues: read`, `pull-requests: read`).
+- O `sast.yml` roda em modo de relatório no primeiro ciclo (`fail-semgrep: false`).
+- Higiene aplicada em todos os workflows de `.github/workflows/`:
+  - `permissions` explícito no topo (elevação apenas no job quando necessário).
+  - `timeout-minutes` em todos os jobs com runner.
+  - `concurrency` nos workflows com `pull_request` (`cancel-in-progress: true`).
+  - Actions de terceiros fixadas por SHA completo de 40 caracteres com comentário da tag; actions internas do `base-actions` por `@main`.
+- `docs/evidence/base-actions-guardrails.png` registra a evidência visual desses guardrails.
+
+---
+
 ## 💻 Ambiente de Leitura Local (VitePress)
 
 O livro conta com interface web moderna e tema dark imersivo, gerados pelo VitePress.
@@ -141,13 +163,16 @@ npm run docs:preview
 
 ```text
 o-canto-de-silicio/
-├── .github/workflows/  # CI: build, validação, Pages, deploy GHCR e segurança
+├── .github/
+│   ├── assets/         # Imagens usadas no README (screenshots reais)
+│   └── workflows/      # CI: build, validação, Pages, deploy GHCR, release e guardrails base-actions
 ├── assets/             # Imagens e materiais visuais oficiais
 ├── docs/               # Conteúdo do livro e interface VitePress
 │   ├── .vitepress/     # Configuração de rotas, navegação, tema e componentes Vue
 │   ├── public/         # Capítulos em Markdown (capitulos/, 1 a 122), mídia (midia/) e robots.txt
 │   ├── static/midia/   # Cópia da mídia referenciada pelos arquivos Markdown
 │   ├── reflexoes/      # Análises críticas e reflexões de cada capítulo
+│   ├── evidence/       # Evidências visuais dos PRs de CI
 │   ├── personagens.md  # Fichas técnicas dos personagens
 │   └── sobre.md        # Lore e geografia do universo
 ├── scripts/            # Utilitários de automação e validação
