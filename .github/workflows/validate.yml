@@ -5,20 +5,28 @@ on:
   push:
     branches: [main, master]
 
+permissions:
+  contents: read
+
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+  validate:
+    uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@main
 
-      - name: Validate
-        uses: juninmd/base-actions/validate-pr@main
+  # The branch rule requires a check named exactly "check". A reusable workflow reports as
+  # "<caller> / <job>" ("validate / validate"), so this gate keeps the required name stable.
+  check:
+    needs: validate
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require validate to pass
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RESULT: ${{ needs.validate.result }}
+        run: |
+          echo "validate: $RESULT"
+          test "$RESULT" = "success"
