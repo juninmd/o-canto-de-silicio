@@ -60,7 +60,9 @@ npm test                        # node --test "tests/*.test.mjs"
 - **Chapter files are the source of truth for the sidebar.** Do not hand-edit chapter lists in `docs/.vitepress/config.mjs`.
   Update the character states in `dados/personagens.js` and the Atlas layers in `dados/atlas.js` together with
   `docs/personagens.md`.
-- **Media is saved twice:** every asset goes to both `docs/static/midia/` and `docs/public/midia/`.
+- **Media is saved twice:** every asset goes to both `docs/static/midia/` and `docs/public/midia/`. The site serves WebP copies that
+  `docs/.vitepress/lib/imagens.mjs` generates in `docs/public/midia/web/` (gitignored) on every dev and build run: commit only the originals.
+  In components use `<Arte nome="elara" />` instead of `<img>`.
 - **Build check:** `npm run docs:build` must pass before a task is done.
 
 ## Gotchas

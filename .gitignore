@@ -9,3 +9,6 @@ cache
 *.log
 __pycache__/
 *.pyc
+
+# WebP gerados no build a partir de docs/*/midia
+docs/public/midia/web/

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { defineConfig } from 'vitepress'
 import { lerCapitulos, lerFrontmatter, DOCS, ARCOS, arcoDe } from './lib/conteudo.mjs'
 import { ROMANOS } from './lib/arcos.mjs'
+import { imagensResponsivas, prepararImagens } from './lib/imagens.mjs'
 
 // URL pública de produção (project Pages). Canonical, og:url e sitemap usam
 // sempre esta base + a forma ".html" das páginas, que é a dos arquivos
@@ -31,6 +32,8 @@ const semIndice = new Set(['REVISÃO.md'])
 for (const f of fs.readdirSync(path.join(DOCS, 'reflexoes'))) {
   if (f.endsWith('.md') && !porLink.has(`reflexoes/${f}`)) semIndice.add(`reflexoes/${f}`)
 }
+
+const imagens = await prepararImagens()
 
 const cortar = (texto, limite = 170) => {
   const t = texto.replace(/\s+/g, ' ').trim()
@@ -107,6 +110,10 @@ export default defineConfig({
   // import relativo nos .md. As cópias cruas dos capítulos que essa cópia
   // gera em dist/capitulos/*.md são removidas no buildEnd abaixo.
   appearance: 'dark',
+
+  markdown: {
+    config: (md) => imagensResponsivas(md, imagens, '(min-width: 768px) 688px, calc(100vw - 48px)')
+  },
 
   sitemap: {
     hostname: SITE,

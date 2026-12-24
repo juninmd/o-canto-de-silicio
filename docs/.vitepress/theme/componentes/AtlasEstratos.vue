@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { data as capitulos } from '../dados/capitulos.data.mjs'
 import { CAMADAS, capitulosPorCamada } from '../dados/atlas.js'
+import Arte from './Arte.vue'
 
 const porCamada = capitulosPorCamada(capitulos)
 const sel = ref('fundo')
@@ -44,7 +45,7 @@ onBeforeUnmount(() => removeEventListener('hashchange', lerHash))
 
     <article :key="camada.id" class="lugar" aria-live="polite">
       <div class="foto">
-        <img v-if="camada.img" :src="withBase(`/midia/${camada.img}.jpg`)" :alt="camada.nome" loading="lazy">
+        <Arte v-if="camada.img" :nome="camada.img" :alt="camada.nome" sizes="(min-width: 768px) 480px, calc(100vw - 48px)" />
         <svg v-else viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <rect width="320" height="180" :fill="camada.fundo" />
           <ellipse v-for="i in 9" :key="i" cx="160" cy="92" :rx="150 - i * 16" :ry="80 - i * 8.5" fill="none" stroke="#3a4a46" stroke-width="1" />
