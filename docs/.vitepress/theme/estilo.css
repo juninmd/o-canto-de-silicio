@@ -103,6 +103,7 @@ body { background: var(--cds-oleo); }
   letter-spacing: .02em;
   font-size: 1.2rem;
 }
+.VPNav .VPNavBarTitle .logo { height: 30px; }
 .VPNav .VPNavBarMenuLink,
 .VPNav .VPNavBarMenuGroup .text,
 .VPSidebar .VPSidebarItem.level-0 > .item .text,
