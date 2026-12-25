@@ -104,7 +104,7 @@ flowchart LR
     D --> G["Dockerfile<br/>imagem nginx (workflow deploy.yml)"]
 ```
 
-- O `base` do VitePress é `/o-canto-de-silicio/`, por isso o site fica sob esse caminho.
+- O `base` do VitePress é `/o-canto-de-silicio/`, por isso o site do GitHub Pages fica sob esse caminho. A imagem Docker é construída com `SITE_BASE=/` e serve o site na raiz, na porta 8080.
 - O `build.yml` roda `npm run docs:build` em todo PR, para barrar erro de build antes do merge.
 - O `deploy.yml` constrói a imagem Docker e publica no GHCR a cada push em `master` ou `main`.
 - O `npm test` executa os testes unitários de `tests/` com o test runner do Node (`node --test`).

@@ -98,7 +98,8 @@ const sidebar = [
 const vizinho = (c, txt) => (c ? { text: txt(c), link: c.link } : false)
 
 export default defineConfig({
-  base: '/o-canto-de-silicio/',
+  // No GitHub Pages o site vive num subcaminho; a imagem Docker serve na raiz e define SITE_BASE=/.
+  base: process.env.SITE_BASE || '/o-canto-de-silicio/',
   lang: 'pt-BR',
   title: 'O Canto de Silício',
   description: DESCRICAO_SITE,
