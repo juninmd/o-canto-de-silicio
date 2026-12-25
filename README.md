@@ -1,6 +1,8 @@
 <div align="center">
 
-# ⚡ O Canto de Silício
+<img src="docs/public/logo.svg" alt="Logotipo: um chip com uma onda sonora no centro" width="112" />
+
+# O Canto de Silício
 
 <p align="center">
   <img src="assets/elara.jpg" alt="Elara - Protagonista de O Canto de Silício" width="100%" style="border-radius: 10px;" />
@@ -23,7 +25,7 @@
 </p>
 
 <p align="center">
-  <img src=".github/assets/screenshots/home.png" alt="Página inicial do leitor VitePress, com o título O Canto de Silício e os botões Começar a Ler e Conhecer Elara" width="860" />
+  <img src=".github/assets/screenshots/home.png" alt="Página inicial do leitor VitePress, com o título O Canto de Silício, os botões Ler o mais recente, Começar a ler e Conhecer Elara e a contagem de capítulos" width="860" />
 </p>
 
 </div>

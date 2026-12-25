@@ -182,7 +182,7 @@ export default defineConfig({
 
   // Canonical + Open Graph/Twitter + structured data por página, sempre na
   // mesma forma de URL do sitemap.
-  transformHead({ pageData }) {
+  transformHead({ pageData, siteData }) {
     const canonical = urlCanonica(pageData.relativePath)
     const alvo = porLink.get(pageData.relativePath)
     const descricao = pageData.description || DESCRICAO_SITE
@@ -195,6 +195,7 @@ export default defineConfig({
             ? 'O Canto de Silício'
             : `${pageData.title} | O Canto de Silício`
     const head = [
+      ['link', { rel: 'icon', type: 'image/svg+xml', href: `${siteData.base}logo.svg` }],
       ['link', { rel: 'canonical', href: canonical }],
       ['meta', { property: 'og:site_name', content: 'O Canto de Silício' }],
       ['meta', { property: 'og:locale', content: 'pt_BR' }],
@@ -265,6 +266,7 @@ export default defineConfig({
   },
 
   themeConfig: {
+    logo: '/logo.svg',
     nav: [
       { text: 'Início', link: '/' },
       {
