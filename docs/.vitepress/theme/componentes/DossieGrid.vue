@@ -4,11 +4,11 @@ import { withBase } from 'vitepress'
 import { data as capitulos } from '../dados/capitulos.data.mjs'
 import { PERSONAGENS } from '../dados/personagens.js'
 import { reduzMovimento } from '../leitura.js'
+import Arte from './Arte.vue'
 
 const dialogo = ref(null)
 const aberto = ref(null)
 const ultimo = capitulos[capitulos.length - 1]
-const img = (nome) => withBase(`/midia/${nome}.jpg`)
 const COR = { sangue: 'var(--cds-sangue)', enxofre: 'var(--cds-enxofre)', volt: 'var(--cds-volt)' }
 const aparicoes = (p) => capitulos.filter((c) => c.pers.some((x) => x.startsWith(p.match))).map((c) => c.n)
 
@@ -37,7 +37,7 @@ const soltar = (e) => (e.currentTarget.style.transform = '')
         v-for="p in PERSONAGENS" :key="p.id" type="button" class="ficha"
         :aria-label="`Abrir dossiê: ${p.nome}`" @click="abrir(p)" @pointermove="inclinar" @pointerleave="soltar"
       >
-        <span class="foto"><img :src="img(p.img)" alt="" loading="lazy" decoding="async"></span>
+        <span class="foto"><Arte :nome="p.img" sizes="(min-width: 640px) 320px, calc(100vw - 48px)" /></span>
         <span class="corpo">
           <span class="estado" :class="p.estado[0]">{{ p.estado[1] }}</span>
           <span class="nome">{{ p.nome }}</span>
@@ -54,7 +54,7 @@ const soltar = (e) => (e.currentTarget.style.transform = '')
       <template v-if="aberto">
         <button class="x" type="button" aria-label="Fechar" @click="fechar">✕</button>
         <div class="dg">
-          <img :src="img(aberto.img)" :alt="aberto.nome">
+          <Arte :nome="aberto.img" :alt="aberto.nome" sizes="(min-width: 720px) 440px, 100vw" />
           <div class="db">
             <span class="estado" :class="aberto.estado[0]">{{ aberto.estado[1] }}</span>
             <h3>{{ aberto.nome }}</h3>
