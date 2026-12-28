@@ -35,7 +35,7 @@ const soltar = (e) => (e.currentTarget.style.transform = '')
     <div class="grade">
       <button
         v-for="p in PERSONAGENS" :key="p.id" type="button" class="ficha"
-        :aria-label="`Abrir dossiê: ${p.nome}`" @click="abrir(p)" @pointermove="inclinar" @pointerleave="soltar"
+        aria-haspopup="dialog" @click="abrir(p)" @pointermove="inclinar" @pointerleave="soltar"
       >
         <span class="foto"><Arte :nome="p.img" sizes="(min-width: 640px) 320px, calc(100vw - 48px)" /></span>
         <span class="corpo">
@@ -97,12 +97,13 @@ const soltar = (e) => (e.currentTarget.style.transform = '')
 .corpo { display: grid; gap: .45rem; padding: .9rem 1rem 1rem; }
 .nome { font-family: var(--cds-f-display); font-weight: 900; text-transform: uppercase; font-size: 1.4rem; line-height: 1; }
 .papel { font-family: var(--cds-f-mono); font-size: .66rem; letter-spacing: .04em; color: var(--cds-fumo); }
-.estado { display: inline-flex; align-items: center; gap: .4rem; width: max-content; font-family: var(--cds-f-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; padding: .15rem .45rem; border-radius: 2px; }
+.estado { display: inline-flex; align-items: center; gap: .4rem; width: max-content; font-family: var(--cds-f-mono); font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; padding: .15rem .45rem; border-radius: 2px; color: color-mix(in srgb, var(--tom-texto, var(--tom)) 75%, var(--cds-cinza)); background: color-mix(in srgb, var(--tom) 12%, transparent); }
 .estado::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.estado.crit { color: var(--cds-sangue); background: color-mix(in srgb, var(--cds-sangue) 12%, transparent); }
-.estado.warn { color: var(--cds-enxofre-texto); background: color-mix(in srgb, var(--cds-enxofre) 12%, transparent); }
-.estado.ok { color: var(--cds-musgo); background: color-mix(in srgb, var(--cds-musgo) 12%, transparent); }
-.estado.off { color: var(--cds-fumo); background: color-mix(in srgb, var(--cds-fumo) 12%, transparent); }
+/* O texto puxa 25% para a cor de leitura: a cor pura não chega a 4,5:1 sobre o próprio fundo (tests/dossie.test.mjs). */
+.estado.crit { --tom: var(--cds-sangue); }
+.estado.warn { --tom: var(--cds-enxofre); --tom-texto: var(--cds-enxofre-texto); }
+.estado.ok { --tom: var(--cds-musgo); }
+.estado.off { --tom: var(--cds-fumo); }
 .medidor { display: grid; grid-template-columns: 1fr auto; gap: .2rem .5rem; font-family: var(--cds-f-mono); font-size: .64rem; color: var(--cds-fumo); }
 .trilho { grid-column: 1 / -1; height: 4px; background: var(--cds-veio); border-radius: 2px; overflow: hidden; }
 .trilho i { display: block; height: 100%; }
